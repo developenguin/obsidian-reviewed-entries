@@ -80,8 +80,13 @@ function normalise(text: string): string {
 	return text.replace(/\s+/g, ' ').trim();
 }
 
-function configValue(key: string): string {
-	return vault.setting(key) || fail(`${key} is missing in ${vault.notes.config}.`);
+/** Sheet names that are profiles, e.g. "Expert - core (7)". */
+function profileNames(sheets: Sheet[]): string[] {
+	return sheets.map((sheet) => normalise(sheet.name)).filter((name) => /^.+?\s*-\s*\w+\s*\(\d+\)$/.test(name));
+}
+
+function configValue(key: string, sheets: Sheet[]): string {
+	return vault.setting(key) || fail(`${key} is not set. Profiles in the sheet: ${profileNames(sheets).join(', ')}`);
 }
 
 function initials(name: string): string {
@@ -101,7 +106,7 @@ function describeSheet(name: string): { folder: string; prefix: string } {
 	const match = /^(.+?)\s*-\s*(\w+)\s*\((\d+)\)$/.exec(normalise(name));
 
 	if (!match) {
-		throw new Error(`Unexpected sheet name: ${name}`);
+		fail(`Unexpected sheet name: ${name}`);
 	}
 
 	const [, profile, step, level] = match;
@@ -335,6 +340,12 @@ function retireFile(text: string, path: string): string {
 		.join('\n');
 }
 
+/**
+ * Guidelines about rating peers or the session form, not about what counts as
+ * evidence. Left out of Rating guidelines.md.
+ */
+const RATER_ONLY = /be critical|your peer|rate each statement|affect the compensation|group form|leave comments/i;
+
 /** The rating guidelines from the Session details sheet: the column-0 rows after "Guidelines". */
 function renderGuidelines(sheets: Sheet[]): string {
 	const sheet = sheets.find((candidate) => normalise(candidate.name) === GUIDELINES_SHEET);
@@ -342,7 +353,7 @@ function renderGuidelines(sheets: Sheet[]): string {
 	const start = rows.findIndex((text) => /^guidelines$/i.test(text));
 
 	if (start === -1) {
-		throw new Error(`No "Guidelines" row in the ${GUIDELINES_SHEET} sheet.`);
+		fail(`No "Guidelines" row in the ${GUIDELINES_SHEET} sheet.`);
 	}
 
 	return [
@@ -350,14 +361,14 @@ function renderGuidelines(sheets: Sheet[]): string {
 		'',
 		`%% Managed by the importer, from the ${GUIDELINES_SHEET} sheet. Edits are overwritten. %%`,
 		'',
-		...rows.slice(start + 1).map((text) => `- ${text}`),
+		...rows.slice(start + 1).filter((text) => !RATER_ONLY.test(text)).map((text) => `- ${text}`),
 		'',
 	].join('\n');
 }
 
 function main(): void {
 	const sheets = readOds(sourceSheet());
-	const wanted = [configValue('base-profile'), configValue('growth-profile'), CULTURE_SHEET].map(normalise);
+	const wanted = [configValue('base-profile', sheets), configValue('growth-profile', sheets), CULTURE_SHEET].map(normalise);
 	const outputs = new Map<string, string>();
 	const order: string[] = [];
 
@@ -365,7 +376,7 @@ function main(): void {
 		const sheet = sheets.find((candidate) => normalise(candidate.name) === name);
 
 		if (!sheet) {
-			throw new Error(`Sheet "${name}" not found. Sheets: ${sheets.map((s) => normalise(s.name)).join(', ')}`);
+			fail(`No profile "${name}" in the sheet. Profiles: ${profileNames(sheets).join(', ')}`);
 		}
 
 		const profile = readProfile(sheet);
@@ -394,7 +405,7 @@ function main(): void {
 
 		for (const item of parseItems(output).flatMap(flatten)) {
 			if (allIds.has(item.id)) {
-				throw new Error(`Duplicate ID ^${item.id} in ${path} and ${allIds.get(item.id)}.`);
+				fail(`Duplicate ID ^${item.id} in ${path} and ${allIds.get(item.id)}.`);
 			}
 
 			allIds.set(item.id, path);

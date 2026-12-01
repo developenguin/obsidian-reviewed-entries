@@ -514,9 +514,10 @@ var Vault = class {
     const value = this.settings()[key];
     return typeof value === "string" ? value : "";
   }
+  /** A list property. A single value is split on spaces, so `a b c` reads as three. */
   list(key) {
     const value = this.settings()[key];
-    return Array.isArray(value) ? value : value ? [value] : [];
+    return Array.isArray(value) ? value : value ? value.split(/\s+/).filter(Boolean) : [];
   }
   markdownFiles(folder) {
     return readdirSync(this.path(folder), { withFileTypes: true }).flatMap((entry) => {
@@ -534,7 +535,12 @@ var Vault = class {
   }
   /** Block IDs linked from the `focus` property in Config.md. */
   focusIds() {
-    return new Set(this.list("focus").flatMap((value) => [...value.matchAll(/#\^([A-Za-z0-9-]+)/g)].map((match) => match[1])));
+    const focus = this.settings().focus;
+    const values = Array.isArray(focus) ? focus : focus ? [focus] : [];
+    return new Set(values.flatMap((value) => {
+      const linked = [...value.matchAll(/#\^([A-Za-z0-9-]+)/g)].map((match) => match[1]);
+      return linked.length ? linked : value.split(/[\s,]+/).filter(Boolean);
+    }));
   }
 };
 
@@ -566,8 +572,11 @@ var report = {
 function normalise(text) {
   return text.replace(/\s+/g, " ").trim();
 }
-function configValue(key) {
-  return vault.setting(key) || fail(`${key} is missing in ${vault.notes.config}.`);
+function profileNames(sheets) {
+  return sheets.map((sheet) => normalise(sheet.name)).filter((name) => /^.+?\s*-\s*\w+\s*\(\d+\)$/.test(name));
+}
+function configValue(key, sheets) {
+  return vault.setting(key) || fail(`${key} is not set. Profiles in the sheet: ${profileNames(sheets).join(", ")}`);
 }
 function initials(name) {
   return name.split(/[\s&-]+/).filter(Boolean).map((word) => word[0].toLowerCase()).join("");
@@ -578,7 +587,7 @@ function describeSheet(name) {
   }
   const match = /^(.+?)\s*-\s*(\w+)\s*\((\d+)\)$/.exec(normalise(name));
   if (!match) {
-    throw new Error(`Unexpected sheet name: ${name}`);
+    fail(`Unexpected sheet name: ${name}`);
   }
   const [, profile, step, level] = match;
   return { folder: `${profile} ${step}`, prefix: `${profile[0]}${step[0]}${level}`.toLowerCase() };
@@ -749,31 +758,32 @@ function retireFile(text, path) {
     return retire(line);
   }).join("\n");
 }
+var RATER_ONLY = /be critical|your peer|rate each statement|affect the compensation|group form|leave comments/i;
 function renderGuidelines(sheets) {
   const sheet = sheets.find((candidate) => normalise(candidate.name) === GUIDELINES_SHEET);
   const rows = (sheet?.rows ?? []).map((row) => normalise(row[0]?.text ?? "")).filter(Boolean);
   const start = rows.findIndex((text) => /^guidelines$/i.test(text));
   if (start === -1) {
-    throw new Error(`No "Guidelines" row in the ${GUIDELINES_SHEET} sheet.`);
+    fail(`No "Guidelines" row in the ${GUIDELINES_SHEET} sheet.`);
   }
   return [
     "# Rating guidelines",
     "",
     `%% Managed by the importer, from the ${GUIDELINES_SHEET} sheet. Edits are overwritten. %%`,
     "",
-    ...rows.slice(start + 1).map((text) => `- ${text}`),
+    ...rows.slice(start + 1).filter((text) => !RATER_ONLY.test(text)).map((text) => `- ${text}`),
     ""
   ].join("\n");
 }
 function main() {
   const sheets = readOds(sourceSheet());
-  const wanted = [configValue("base-profile"), configValue("growth-profile"), CULTURE_SHEET].map(normalise);
+  const wanted = [configValue("base-profile", sheets), configValue("growth-profile", sheets), CULTURE_SHEET].map(normalise);
   const outputs = /* @__PURE__ */ new Map();
   const order = [];
   for (const name of wanted) {
     const sheet = sheets.find((candidate) => normalise(candidate.name) === name);
     if (!sheet) {
-      throw new Error(`Sheet "${name}" not found. Sheets: ${sheets.map((s) => normalise(s.name)).join(", ")}`);
+      fail(`No profile "${name}" in the sheet. Profiles: ${profileNames(sheets).join(", ")}`);
     }
     const profile = readProfile(sheet);
     order.push(profile.folder, ...profile.dimensions.map((dimension) => dimension.name));
@@ -795,7 +805,7 @@ function main() {
     const flatten = (item) => [item, ...item.children.flatMap(flatten)];
     for (const item of parseItems(output).flatMap(flatten)) {
       if (allIds.has(item.id)) {
-        throw new Error(`Duplicate ID ^${item.id} in ${path} and ${allIds.get(item.id)}.`);
+        fail(`Duplicate ID ^${item.id} in ${path} and ${allIds.get(item.id)}.`);
       }
       allIds.set(item.id, path);
     }

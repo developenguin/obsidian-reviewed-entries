@@ -20,9 +20,9 @@ function parseConfig(frontmatter2) {
     }
     return value.trim().replace(/^\/+|\/+$/g, "");
   };
-  const coverage = fm["coverage"] ?? "all";
-  if (coverage !== "all" && coverage !== "any") {
-    throw new Error(`Property coverage must be all or any, not ${String(coverage)}.`);
+  const coverage2 = fm["coverage"] ?? "all";
+  if (coverage2 !== "all" && coverage2 !== "any") {
+    throw new Error(`Property coverage must be all or any, not ${String(coverage2)}.`);
   }
   const order = fm["order"] ?? [];
   if (!Array.isArray(order)) {
@@ -32,7 +32,7 @@ function parseConfig(frontmatter2) {
     name: String(dbName),
     itemsFolder: folder("items-folder"),
     entriesFolder: folder("entries-folder"),
-    coverage,
+    coverage: coverage2,
     order: order.map(String)
   };
 }
@@ -460,9 +460,10 @@ var Vault = class {
     const value = this.settings()[key];
     return typeof value === "string" ? value : "";
   }
+  /** A list property. A single value is split on spaces, so `a b c` reads as three. */
   list(key) {
     const value = this.settings()[key];
-    return Array.isArray(value) ? value : value ? [value] : [];
+    return Array.isArray(value) ? value : value ? value.split(/\s+/).filter(Boolean) : [];
   }
   markdownFiles(folder) {
     return readdirSync(this.path(folder), { withFileTypes: true }).flatMap((entry) => {
@@ -480,17 +481,22 @@ var Vault = class {
   }
   /** Block IDs linked from the `focus` property in Config.md. */
   focusIds() {
-    return new Set(this.list("focus").flatMap((value) => [...value.matchAll(/#\^([A-Za-z0-9-]+)/g)].map((match) => match[1])));
+    const focus = this.settings().focus;
+    const values = Array.isArray(focus) ? focus : focus ? [focus] : [];
+    return new Set(values.flatMap((value) => {
+      const linked = [...value.matchAll(/#\^([A-Za-z0-9-]+)/g)].map((match) => match[1]);
+      return linked.length ? linked : value.split(/[\s,]+/).filter(Boolean);
+    }));
   }
 };
 
 // claude-plugin/src/tracker.ts
 var SENSITIVE = [
-  [/\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]+)/, "API token"],
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private key"],
-  [/\b(password|passwd|wachtwoord|secret)\s*[:=]/i, "password or secret"],
-  [/\b\d{9}\b/, "9-digit number (possible BSN)"],
-  [/\b[\w.+-]+@[\w-]+\.[\w.]+\b/, "email address"]
+  [/\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]+)/, "an API token"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
+  [/\b(password|passwd|wachtwoord|secret)\s*[:=]/i, "a password or secret"],
+  [/\b\d{9}\b/, "a 9-digit number (possible BSN)"],
+  [/\b[\w.+-]+@[\w-]+\.[\w.]+\b/, "an email address"]
 ];
 function walk(node, visit, depth = 0) {
   visit(node, depth);
@@ -498,7 +504,9 @@ function walk(node, visit, depth = 0) {
 }
 function status(node) {
   const counts = [node.confirmed && `${node.confirmed} confirmed`, node.drafts && `${node.drafts} draft`].filter(Boolean);
-  return `${node.covered ? "Covered" : "Missing"}${counts.length ? `, ${counts.join(", ")}` : ""}`;
+  const parts = leaves(node).filter((leaf) => !leaf.retired);
+  const coverage2 = node.covered ? "Covered" : parts.some((leaf) => leaf.covered) ? "Partial" : "Missing";
+  return `${coverage2}${counts.length ? `, ${counts.join(", ")}` : ""}${node.textChanged ? ", Text changed" : ""}`;
 }
 function items(json) {
   const vault = new Vault();
@@ -534,11 +542,18 @@ function items(json) {
 }
 function check() {
   const { db } = new Vault().load();
-  if (!db.warnings.length) {
-    console.log("No warnings.");
+  const lines = db.warnings.map((warning) => `${warning.kind}: ${warning.message} (${warning.path}:${warning.line + 1})`);
+  for (const entry of db.entries.filter((entry2) => entry2.status !== "rejected")) {
+    for (const link of entry.links) {
+      const node = link.id ? db.itemsById.get(link.id) : void 0;
+      if (node && node.children.some((child) => !child.retired)) {
+        lines.push(`Goal has facets: entry ${entry.id} links to ^${node.key}, which has facets; link the facets instead (${entry.path}:${entry.line + 1})`);
+      }
+    }
   }
-  for (const warning of db.warnings) {
-    console.log(`${warning.kind}: ${warning.message} (${warning.path}:${warning.line + 1})`);
+  console.log(lines.length ? lines.join("\n") : "No warnings.");
+  if (lines.length) {
+    process.exitCode = 1;
   }
 }
 function validate(input, known) {
@@ -568,7 +583,7 @@ function validate(input, known) {
   const text = [input.title, input.source, ...input.body ?? []].join("\n");
   for (const [pattern, label] of SENSITIVE) {
     if (pattern.test(text)) {
-      problems.push(`looks like it contains a ${label}: rephrase without it`);
+      problems.push(`looks like it contains ${label}: rephrase without it`);
     }
   }
   return problems;
@@ -597,7 +612,7 @@ function add(source) {
   const vault = new Vault();
   const { config: config2, db } = vault.load();
   const known = new Map(db.itemsById);
-  const refs = new Set(db.entries.map((entry) => entry.fields["ref"]?.trim()).filter(Boolean));
+  const refs = new Set(db.entries.filter((entry) => entry.status !== "rejected").map((entry) => entry.fields["ref"]?.trim()).filter(Boolean));
   const ids = new Set(db.entries.map((entry) => entry.id));
   const problems = inputs.flatMap((input, index) => validate(input, known).map((problem) => `entry ${index + 1}: ${problem}`));
   if (problems.length) {
@@ -655,7 +670,7 @@ function drafts() {
     const heading = goal ? `${goal.trail.join(" \u203A ")} \u203A ${goal.label}` : "Not linked to a known goal";
     const lines = [
       `- ${entry.id} | ${entry.date} ${entry.title}`,
-      `  items: ${entry.links.map((link) => link.text).join(" \xB7 ")}`,
+      `  items: ${entry.links.map((link) => link.id && goalOf.get(link.id) && goalOf.get(link.id).key !== link.id ? `${goalOf.get(link.id).label} \u203A ${link.text}` : link.text).join(" \xB7 ")}`,
       ...Object.entries(entry.fields).filter(([key]) => !["id", "status", "items"].includes(key)).map(([key, value]) => `  ${key}: ${value}`),
       ...entry.body.split("\n").map((line) => `  ${line}`)
     ];
@@ -711,7 +726,7 @@ function explain(ids) {
     }
     shown.add(goal.key);
     const notes2 = goalNotes(vault, goal.path, goal.key);
-    const mark = (node) => asked.has(node.key) ? " <<" : "";
+    const mark = (node) => asked.has(node.key) ? " (asked)" : "";
     console.log(`## ${goal.trail.join(" / ")}${notes2.question ? `: ${notes2.question}` : ""}`);
     console.log("");
     if (!shownFiles.has(goal.path)) {
@@ -761,6 +776,9 @@ function gaps(count) {
   const file = (node) => node.trail.join(" \u203A ");
   const picked = candidates.filter((candidate, index) => candidates.findIndex((other) => file(other.goal) === file(candidate.goal)) === index);
   const chosen = [...picked, ...candidates.filter((candidate) => !picked.includes(candidate))].slice(0, count);
+  if (focus.size) {
+    console.log(`(Focus goals are left out: they're asked about separately.)`);
+  }
   for (const { goal, all, missing } of chosen) {
     console.log(`${goal.key} | ${goal.trail.join(" \u203A ")} \u203A ${goal.label}`);
     for (const leaf of missing.filter((leaf2) => leaf2 !== goal)) {
@@ -769,7 +787,45 @@ function gaps(count) {
     console.log(`  ${all.length - missing.length} of ${all.length} covered`);
   }
 }
-var LIST_KEYS = ["focus", "recently-asked"];
+var LIST_KEYS = ["focus", "recently-asked", "health-cursors"];
+var WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+var SETTINGS = {
+  "base-profile": null,
+  "growth-profile": null,
+  timezone: (value) => {
+    try {
+      new Intl.DateTimeFormat("en-GB", { timeZone: value });
+      return null;
+    } catch {
+      return "use an IANA timezone name, e.g. Europe/Amsterdam";
+    }
+  },
+  "review-days": (value) => value.split(/[\s,]+/).every((day) => WEEKDAY_NAMES.includes(day)) ? null : "use day abbreviations separated by spaces, e.g. Mon Tue Wed Thu",
+  "review-hours": (value) => {
+    const match = /^(\d{1,2})-(\d{1,2})$/.exec(value);
+    return match && Number(match[1]) < Number(match[2]) && Number(match[2]) <= 24 ? null : "use whole hours in 24-hour time, e.g. 10-16";
+  },
+  weekly: (value) => {
+    const match = /^(\w{3}) (\d{1,2})$/.exec(value);
+    return match && WEEKDAY_NAMES.includes(match[1]) && Number(match[2]) < 24 ? null : "use a day and an hour, e.g. Thu 15";
+  },
+  focus: null,
+  "recently-asked": null,
+  "health-cursors": null,
+  "last-collect-status": null,
+  "last-review-at": null,
+  "last-weekly-at": null,
+  "weekly-coverage": null,
+  "tracking-since": null,
+  "backfill-start": null,
+  "backfill-until": null,
+  "backfilled-through": null,
+  "review-session": null,
+  guidelines: null,
+  // Earlier names, still read.
+  "mining-start": null,
+  "last-mine-status": null
+};
 function config(key, values) {
   const vault = new Vault();
   const note = vault.notes.config;
@@ -781,7 +837,14 @@ function config(key, values) {
     console.log(JSON.stringify(vault.settings()[key] ?? null));
     return;
   }
+  if (!(key in SETTINGS) && !/^last-[a-z0-9-]+-at$/.test(key)) {
+    fail(`Unknown setting ${key}. Known: ${Object.keys(SETTINGS).join(", ")}, or a cursor named last-<source>-at.`);
+  }
   const value = LIST_KEYS.includes(key) ? values.length === 1 && values[0] === "[]" ? [] : values : values.join(" ");
+  const problem = typeof value === "string" ? SETTINGS[key]?.(value) : null;
+  if (problem) {
+    fail(`Not set: ${key} "${value}": ${problem}.`);
+  }
   vault.write(note, setProperty(vault.read(note), key, value));
   console.log(`${key} set.`);
 }
@@ -808,7 +871,7 @@ function reviewWindow() {
   const now = local(/* @__PURE__ */ new Date(), plan.timezone);
   const dayNames = plan.days.map((day) => WEEKDAYS[day - 1]).join(" ");
   if (!plan.days.includes(now.weekday)) {
-    console.log(`closed: not a review day (${dayNames})`);
+    console.log(`closed: today is ${WEEKDAYS[now.weekday - 1]}; reviews run on ${dayNames}`);
   } else if (now.hour < plan.from || now.hour >= plan.to) {
     console.log(`closed: outside ${plan.from}:00\u2013${plan.to}:00 ${plan.timezone}`);
   } else {
@@ -833,7 +896,8 @@ function health() {
   const due = local(new Date(now.getTime() - daysBack * 864e5), plan.timezone).date;
   const weeklyAt = vault.setting("last-weekly-at");
   const weekly = weeklyAt ? local(new Date(weeklyAt), plan.timezone).date : null;
-  if (!weekly || weekly < due) {
+  const since = vault.setting("tracking-since");
+  if ((!weekly || weekly < due) && !(since && due < since)) {
     problems.push(`weekly: not finished since ${WEEKDAYS[plan.weeklyDay - 1]} ${due} (last: ${weekly ?? "never"})`);
   }
   const status2 = setting(vault, "last-collect-status");
@@ -845,7 +909,7 @@ function health() {
   for (const key of cursors) {
     const at = setting(vault, key);
     if (!at || now.getTime() - new Date(at).getTime() > 7 * 864e5) {
-      problems.push(`collect: ${key} not moved since ${at ? at.slice(0, 10) : "ever"}`);
+      problems.push(at ? `collect: ${key} not moved since ${at.slice(0, 10)}` : `collect: ${key} never set`);
     }
   }
   const backfilled = vault.setting("backfilled-through") || setting(vault, "backfill-start");
@@ -906,9 +970,11 @@ function init(args) {
   for (const dir of [`${folder}/Goals`, `${folder}/Log`, paths.source]) {
     mkdirSync(join2(root, dir), { recursive: true });
   }
+  const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   for (const [note, text] of [
     [paths.database, OVERVIEW(folder)],
-    [paths.config, CONFIG]
+    [paths.config, CONFIG.replace("focus: []", `tracking-since: ${today}
+focus: []`)]
   ]) {
     if (existsSync2(join2(root, note))) {
       console.log(`Kept existing ${note}`);
@@ -923,8 +989,15 @@ function init(args) {
 }
 function where() {
   const vault = new Vault();
-  console.log(JSON.stringify({ vault: vault.root, folder: vault.folder, ...vault.notes }, null, "	"));
+  const { config: config2 } = vault.load();
+  console.log(JSON.stringify({ vault: vault.root, folder: vault.folder, goals: config2.itemsFolder, log: config2.entriesFolder, ...vault.notes }, null, "	"));
 }
+function coverage() {
+  const { db } = new Vault().load();
+  const all = goals(db.root).flatMap(({ goal }) => leaves(goal)).filter((leaf) => !leaf.retired);
+  console.log(`${all.filter((leaf) => leaf.covered).length}/${all.length}`);
+}
+var USAGE = "Usage: tracker init --vault <path> [--folder <name>] | where | items [--json] | coverage | add <file.json|-> | check | drafts | status <id> <status> | explain <id\u2026> | gaps [count] | config [key [value\u2026]] | window | health";
 var [command, argument, ...rest] = process.argv.slice(2);
 switch (command) {
   case "items":
@@ -960,9 +1033,16 @@ switch (command) {
   case "where":
     where();
     break;
+  case "coverage":
+    coverage();
+    break;
+  case "help":
+  case "--help":
+    console.log(USAGE);
+    break;
   case "health":
     health();
     break;
   default:
-    fail("Usage: tracker init --vault <path> [--folder <name>] | where | items [--json] | add <file.json|-> | check | drafts | status <id> <status> | explain <id\u2026> | gaps [count] | config [key [value\u2026]] | window | health");
+    fail(USAGE);
 }

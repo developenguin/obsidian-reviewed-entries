@@ -158,10 +158,11 @@ export class Vault {
 		return typeof value === 'string' ? value : '';
 	}
 
+	/** A list property. A single value is split on spaces, so `a b c` reads as three. */
 	list(key: string): string[] {
 		const value = this.settings()[key];
 
-		return Array.isArray(value) ? value : value ? [value] : [];
+		return Array.isArray(value) ? value : value ? value.split(/\s+/).filter(Boolean) : [];
 	}
 
 	private markdownFiles(folder: string): SourceFile[] {
@@ -185,6 +186,14 @@ export class Vault {
 
 	/** Block IDs linked from the `focus` property in Config.md. */
 	focusIds(): Set<string> {
-		return new Set(this.list('focus').flatMap((value) => [...value.matchAll(/#\^([A-Za-z0-9-]+)/g)].map((match) => match[1])));
+		// Links (`[[file#^id|text]]`) or plain IDs.
+		const focus = this.settings().focus;
+		const values = Array.isArray(focus) ? focus : focus ? [focus] : [];
+
+		return new Set(values.flatMap((value) => {
+			const linked = [...value.matchAll(/#\^([A-Za-z0-9-]+)/g)].map((match) => match[1]);
+
+			return linked.length ? linked : value.split(/[\s,]+/).filter(Boolean);
+		}));
 	}
 }

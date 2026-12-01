@@ -37,11 +37,11 @@ interface AddInput {
 
 /** Patterns that suggest a secret or personal data slipped into an entry. */
 const SENSITIVE: [RegExp, string][] = [
-	[/\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]+)/, 'API token'],
-	[/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'private key'],
-	[/\b(password|passwd|wachtwoord|secret)\s*[:=]/i, 'password or secret'],
-	[/\b\d{9}\b/, '9-digit number (possible BSN)'],
-	[/\b[\w.+-]+@[\w-]+\.[\w.]+\b/, 'email address'],
+	[/\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]+)/, 'an API token'],
+	[/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
+	[/\b(password|passwd|wachtwoord|secret)\s*[:=]/i, 'a password or secret'],
+	[/\b\d{9}\b/, 'a 9-digit number (possible BSN)'],
+	[/\b[\w.+-]+@[\w-]+\.[\w.]+\b/, 'an email address'],
 ];
 
 function walk(node: Node, visit: (node: Node, depth: number) => void, depth = 0): void {
@@ -49,10 +49,13 @@ function walk(node: Node, visit: (node: Node, depth: number) => void, depth = 0)
 	node.children.forEach((child) => walk(child, visit, depth + 1));
 }
 
+/** Covered, Partial (some facets covered) or Missing, with entry counts and a text-changed marker. */
 function status(node: Node): string {
 	const counts = [node.confirmed && `${node.confirmed} confirmed`, node.drafts && `${node.drafts} draft`].filter(Boolean);
+	const parts = leaves(node).filter((leaf) => !leaf.retired);
+	const coverage = node.covered ? 'Covered' : parts.some((leaf) => leaf.covered) ? 'Partial' : 'Missing';
 
-	return `${node.covered ? 'Covered' : 'Missing'}${counts.length ? `, ${counts.join(', ')}` : ''}`;
+	return `${coverage}${counts.length ? `, ${counts.join(', ')}` : ''}${node.textChanged ? ', Text changed' : ''}`;
 }
 
 function items(json: boolean): void {
@@ -95,13 +98,23 @@ function items(json: boolean): void {
 
 function check(): void {
 	const { db } = new Vault().load();
+	const lines = db.warnings.map((warning) => `${warning.kind}: ${warning.message} (${warning.path}:${warning.line + 1})`);
 
-	if (!db.warnings.length) {
-		console.log('No warnings.');
+	// Entries linked to a whole goal stop counting once the goal has facets.
+	for (const entry of db.entries.filter((entry) => entry.status !== 'rejected')) {
+		for (const link of entry.links) {
+			const node = link.id ? db.itemsById.get(link.id) : undefined;
+
+			if (node && node.children.some((child) => !child.retired)) {
+				lines.push(`Goal has facets: entry ${entry.id} links to ^${node.key}, which has facets; link the facets instead (${entry.path}:${entry.line + 1})`);
+			}
+		}
 	}
 
-	for (const warning of db.warnings) {
-		console.log(`${warning.kind}: ${warning.message} (${warning.path}:${warning.line + 1})`);
+	console.log(lines.length ? lines.join('\n') : 'No warnings.');
+
+	if (lines.length) {
+		process.exitCode = 1;
 	}
 }
 
@@ -140,7 +153,7 @@ function validate(input: AddInput, known: Map<string, Node>): string[] {
 
 	for (const [pattern, label] of SENSITIVE) {
 		if (pattern.test(text)) {
-			problems.push(`looks like it contains a ${label}: rephrase without it`);
+			problems.push(`looks like it contains ${label}: rephrase without it`);
 		}
 	}
 
@@ -174,7 +187,8 @@ function add(source: string): void {
 	const vault = new Vault();
 	const { config, db } = vault.load();
 	const known = new Map(db.itemsById);
-	const refs = new Set(db.entries.map((entry) => entry.fields['ref']?.trim()).filter(Boolean));
+	// Rejected entries don't block their ref: the same work may be logged again.
+	const refs = new Set(db.entries.filter((entry) => entry.status !== 'rejected').map((entry) => entry.fields['ref']?.trim()).filter(Boolean));
 	const ids = new Set(db.entries.map((entry) => entry.id));
 
 	const problems = inputs.flatMap((input, index) => validate(input, known).map((problem) => `entry ${index + 1}: ${problem}`));
@@ -245,7 +259,7 @@ function drafts(): void {
 		const heading = goal ? `${goal.trail.join(' › ')} › ${goal.label}` : 'Not linked to a known goal';
 		const lines = [
 			`- ${entry.id} | ${entry.date} ${entry.title}`,
-			`  items: ${entry.links.map((link) => link.text).join(' · ')}`,
+			`  items: ${entry.links.map((link) => (link.id && goalOf.get(link.id) && goalOf.get(link.id)!.key !== link.id ? `${goalOf.get(link.id)!.label} › ${link.text}` : link.text)).join(' · ')}`,
 			...Object.entries(entry.fields)
 				.filter(([key]) => !['id', 'status', 'items'].includes(key))
 				.map(([key, value]) => `  ${key}: ${value}`),
@@ -326,7 +340,7 @@ function explain(ids: string[]): void {
 		shown.add(goal.key);
 
 		const notes = goalNotes(vault, goal.path, goal.key);
-		const mark = (node: Node) => (asked.has(node.key) ? ' <<' : '');
+		const mark = (node: Node) => (asked.has(node.key) ? ' (asked)' : '');
 
 		console.log(`## ${goal.trail.join(' / ')}${notes.question ? `: ${notes.question}` : ''}`);
 		console.log('');
@@ -399,6 +413,10 @@ function gaps(count: number): void {
 	const picked = candidates.filter((candidate, index) => candidates.findIndex((other) => file(other.goal) === file(candidate.goal)) === index);
 	const chosen = [...picked, ...candidates.filter((candidate) => !picked.includes(candidate))].slice(0, count);
 
+	if (focus.size) {
+		console.log(`(Focus goals are left out: they're asked about separately.)`);
+	}
+
 	for (const { goal, all, missing } of chosen) {
 		console.log(`${goal.key} | ${goal.trail.join(' › ')} › ${goal.label}`);
 
@@ -411,7 +429,51 @@ function gaps(count: number): void {
 }
 
 /** Properties holding lists; everything else is a single value. */
-const LIST_KEYS = ['focus', 'recently-asked'];
+const LIST_KEYS = ['focus', 'recently-asked', 'health-cursors'];
+
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Known settings, with a check for values the scripts read. Cursors (`last-<source>-at`) are allowed too. */
+const SETTINGS: Record<string, ((value: string) => string | null) | null> = {
+	'base-profile': null,
+	'growth-profile': null,
+	timezone: (value) => {
+		try {
+			new Intl.DateTimeFormat('en-GB', { timeZone: value });
+			return null;
+		} catch {
+			return 'use an IANA timezone name, e.g. Europe/Amsterdam';
+		}
+	},
+	'review-days': (value) =>
+		value.split(/[\s,]+/).every((day) => WEEKDAY_NAMES.includes(day)) ? null : 'use day abbreviations separated by spaces, e.g. Mon Tue Wed Thu',
+	'review-hours': (value) => {
+		const match = /^(\d{1,2})-(\d{1,2})$/.exec(value);
+
+		return match && Number(match[1]) < Number(match[2]) && Number(match[2]) <= 24 ? null : 'use whole hours in 24-hour time, e.g. 10-16';
+	},
+	weekly: (value) => {
+		const match = /^(\w{3}) (\d{1,2})$/.exec(value);
+
+		return match && WEEKDAY_NAMES.includes(match[1]) && Number(match[2]) < 24 ? null : 'use a day and an hour, e.g. Thu 15';
+	},
+	focus: null,
+	'recently-asked': null,
+	'health-cursors': null,
+	'last-collect-status': null,
+	'last-review-at': null,
+	'last-weekly-at': null,
+	'weekly-coverage': null,
+	'tracking-since': null,
+	'backfill-start': null,
+	'backfill-until': null,
+	'backfilled-through': null,
+	'review-session': null,
+	guidelines: null,
+	// Earlier names, still read.
+	'mining-start': null,
+	'last-mine-status': null,
+};
 
 function config(key: string | undefined, values: string[]): void {
 	const vault = new Vault();
@@ -427,7 +489,16 @@ function config(key: string | undefined, values: string[]): void {
 		return;
 	}
 
+	if (!(key in SETTINGS) && !/^last-[a-z0-9-]+-at$/.test(key)) {
+		fail(`Unknown setting ${key}. Known: ${Object.keys(SETTINGS).join(', ')}, or a cursor named last-<source>-at.`);
+	}
+
 	const value = LIST_KEYS.includes(key) ? (values.length === 1 && values[0] === '[]' ? [] : values) : values.join(' ');
+	const problem = typeof value === 'string' ? SETTINGS[key]?.(value) : null;
+
+	if (problem) {
+		fail(`Not set: ${key} "${value}": ${problem}.`);
+	}
 
 	vault.write(note, setProperty(vault.read(note), key, value));
 	console.log(`${key} set.`);
@@ -472,7 +543,7 @@ function reviewWindow(): void {
 	const dayNames = plan.days.map((day) => WEEKDAYS[day - 1]).join(' ');
 
 	if (!plan.days.includes(now.weekday)) {
-		console.log(`closed: not a review day (${dayNames})`);
+		console.log(`closed: today is ${WEEKDAYS[now.weekday - 1]}; reviews run on ${dayNames}`);
 	} else if (now.hour < plan.from || now.hour >= plan.to) {
 		console.log(`closed: outside ${plan.from}:00–${plan.to}:00 ${plan.timezone}`);
 	} else {
@@ -504,7 +575,10 @@ function health(): void {
 	const weeklyAt = vault.setting('last-weekly-at');
 	const weekly = weeklyAt ? local(new Date(weeklyAt), plan.timezone).date : null;
 
-	if (!weekly || weekly < due) {
+	// Nothing is due before tracking started.
+	const since = vault.setting('tracking-since');
+
+	if ((!weekly || weekly < due) && !(since && due < since)) {
 		problems.push(`weekly: not finished since ${WEEKDAYS[plan.weeklyDay - 1]} ${due} (last: ${weekly ?? 'never'})`);
 	}
 
@@ -524,7 +598,7 @@ function health(): void {
 		const at = setting(vault, key);
 
 		if (!at || now.getTime() - new Date(at).getTime() > 7 * 86_400_000) {
-			problems.push(`collect: ${key} not moved since ${at ? at.slice(0, 10) : 'ever'}`);
+			problems.push(at ? `collect: ${key} not moved since ${at.slice(0, 10)}` : `collect: ${key} never set`);
 		}
 	}
 
@@ -598,9 +672,11 @@ function init(args: string[]): void {
 		mkdirSync(join(root, dir), { recursive: true });
 	}
 
+	const today = new Date().toISOString().slice(0, 10);
+
 	for (const [note, text] of [
 		[paths.database, OVERVIEW(folder)],
-		[paths.config, CONFIG],
+		[paths.config, CONFIG.replace('focus: []', `tracking-since: ${today}\nfocus: []`)],
 	]) {
 		if (existsSync(join(root, note))) {
 			console.log(`Kept existing ${note}`);
@@ -616,8 +692,19 @@ function init(args: string[]): void {
 
 function where(): void {
 	const vault = new Vault();
-	console.log(JSON.stringify({ vault: vault.root, folder: vault.folder, ...vault.notes }, null, '\t'));
+	const { config } = vault.load();
+	console.log(JSON.stringify({ vault: vault.root, folder: vault.folder, goals: config.itemsFolder, log: config.entriesFolder, ...vault.notes }, null, '\t'));
 }
+
+/** Covered facets (and goals without facets) out of all, for the weekly summary. */
+function coverage(): void {
+	const { db } = new Vault().load();
+	const all = goals(db.root).flatMap(({ goal }) => leaves(goal)).filter((leaf) => !leaf.retired);
+
+	console.log(`${all.filter((leaf) => leaf.covered).length}/${all.length}`);
+}
+
+const USAGE = 'Usage: tracker init --vault <path> [--folder <name>] | where | items [--json] | coverage | add <file.json|-> | check | drafts | status <id> <status> | explain <id…> | gaps [count] | config [key [value…]] | window | health';
 
 const [command, argument, ...rest] = process.argv.slice(2);
 
@@ -655,9 +742,16 @@ switch (command) {
 	case 'where':
 		where();
 		break;
+	case 'coverage':
+		coverage();
+		break;
+	case 'help':
+	case '--help':
+		console.log(USAGE);
+		break;
 	case 'health':
 		health();
 		break;
 	default:
-		fail('Usage: tracker init --vault <path> [--folder <name>] | where | items [--json] | add <file.json|-> | check | drafts | status <id> <status> | explain <id…> | gaps [count] | config [key [value…]] | window | health');
+		fail(USAGE);
 }
