@@ -12,7 +12,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/ai-policy.md`, `${CLAUDE_PLUGIN_ROOT}/ref
 ## 1. Find the conflicts
 
 - `<tracker> check` lists warnings with file and line.
-- Goals tagged `#text-changed`: their text changed, usually through a Matrix re-import. The import report shows old and new text; if it's no longer at hand, the old text is in the linked entries' `items::` labels. Goals the user rewrote by hand can be tagged the same way, to check their evidence.
+- Goals tagged `#text-changed`: their text changed, usually through a Matrix re-import. The import report shows old and new text; if it's no longer at hand, the old text is in the linked entries' `items::` labels. Goals the user rewrote by hand can be tagged the same way, to check their evidence; in Matrix files, though, hand edits to a statement's text don't survive: the next import puts the sheet's text back.
 
 Show the user a short list, grouped by kind, before changing anything.
 
@@ -23,7 +23,7 @@ Per goal:
 1. `<tracker> explain <goal id>` for the new text and notes.
 2. Compare old and new text. Propose facet changes: keep facet IDs whose meaning stays the same, so linked evidence stays valid; add new facets without IDs; retire facets that no longer apply (`#retired` before the block ID, never delete facets with evidence).
 3. Check each entry linked to the goal or its facets against the new meaning. Propose relinking or dropping links that no longer fit, as evidence-rules.md describes. Never reject entries yourself.
-4. On the user's yes, make the changes, give new facets IDs (in Matrix files: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/import-matrix.mjs"` again; elsewhere as in goal-format.md), and remove the `#text-changed` tag from the goal line. The user can also do this last step with the **Resolve** button in Obsidian's overview.
+4. On the user's yes, make the changes, give new facets IDs as in goal-format.md (in Matrix files the import can also do it, but only when the statement text matches the sheet again), and remove the `#text-changed` tag from the goal line. The user can also do this last step with the **Resolve** button in Obsidian's overview.
 
 ## 3. Possibly moved goals
 

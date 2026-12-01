@@ -22,18 +22,18 @@ Shared by every skill that proposes, writes or edits evidence. `<tracker>` is `n
 
 ## Guidelines to keep in mind
 
-If the tracker has a guidelines note, `<tracker> explain` prints it: follow it. Without one, assume a goal counts when every part of it is true, shown by concrete examples spread over time, not a single moment.
+If the tracker has a guidelines note, `<tracker> explain` prints it: follow it. The tracker marks a facet covered once it has one confirmed entry; that's a minimum, not a verdict. Without guidelines, a goal is best shown when every part of it is true, with concrete examples spread over time, so keep logging after a facet is covered.
 
 ## Entry format
 
 | Field | Rule |
 |---|---|
-| `date` | The day the work happened (merge date for PRs), `YYYY-MM-DD`. |
+| `date` | The day the work happened, `YYYY-MM-DD` (for a PR: the merge date). For work that spans days, the day it was finished; mention the span in the bullets. |
 | `title` | At most 8 words, past tense, verb first. |
 | `body` | 2–4 short bullets in plain language: what, why, result. |
 | `source` | Where it happened, as a Markdown link if there is one, e.g. `[org/repo#123](url)` or `[Proposal: …](url)`, else a plain description such as `Claude Code session: <project folder>` or `Slack DM`. |
 | `ref` | A stable key that prevents duplicates: the URL of the work (a PR, ticket, document or message); else `claude-code:<session id>`, or `manual:<date>-<short-slug>`. |
-| `status` | `draft` by default. `confirmed` only when the user wrote or approved the text and links. |
+| `status` | `draft` when left out. Add `"status": "confirmed"` only when the user wrote or approved the text and links. |
 
 - Work that continues an existing entry (a follow-up, the next phase of a project) gets a bullet in that entry instead of a new one.
 - Feedback entries say whether the feedback was positive or critical, and whether it was role-based or personal.
@@ -44,7 +44,8 @@ If the tracker has a guidelines note, `<tracker> explain` prints it: follow it. 
 
 ```bash
 <tracker> add - <<'EOF'
-[{"date": "2026-10-28", "title": "…", "items": ["<facet id>"], "source": "…", "ref": "…", "body": ["…", "…"]}]
+[{"date": "2026-10-28", "title": "…", "items": ["<facet id>"], "source": "…", "ref": "…", "body": ["…", "…"]},
+ {"date": "2026-10-29", "title": "…", "items": ["<goal id>"], "source": "…", "ref": "…", "body": ["…"], "status": "confirmed"}]
 EOF
 ```
 
@@ -52,4 +53,4 @@ The tracker refuses unknown or retired items and text that looks like a secret o
 
 ## Editing entries
 
-Edit only that entry in its `Evidence/YYYY-MM.md` file: title, `items::` links, bullets. Keep `id::`, `ref::` and the heading date. Change status with `<tracker> status <id> <draft|confirmed|rejected>`. Never delete entries; reject them.
+Edit only that entry, in `YYYY-MM.md` in the log folder (`<tracker> where` prints it as `log`): title, `items::` links, bullets. Keep `id::`, `ref::` and the heading date. Change status with `<tracker> status <id> <draft|confirmed|rejected>`. Never delete entries; reject them.

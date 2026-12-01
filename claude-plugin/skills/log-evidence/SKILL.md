@@ -24,9 +24,9 @@ Match goals with `<tracker> items` and `<tracker> explain` as evidence-rules.md 
 
 Show each entry in full, with linked items by their text. On the user's yes, add it with `<tracker> add -`:
 
-- as `confirmed` when the user approved the text and links here;
+- as `confirmed` (`"status": "confirmed"` in the JSON) when the user approved the text and links here;
 - as `draft` when they'd rather decide in the next review.
 
 ## 4. Report
 
-One line per entry: title → linked goal or facet texts, and its status. Drafts show up in the next review and in the Inbox tab of the tracker's `Overview.md`.
+One line per entry: title → linked goal or facet texts, and its status. Drafts show up in the next review (and, with Obsidian, in the Inbox tab of the tracker's `Overview.md`).

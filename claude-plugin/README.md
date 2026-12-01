@@ -1,6 +1,6 @@
 # Operator (Claude plugin)
 
-Logs evidence of your work against your own goals, in an Obsidian vault shown with the [Reviewed Entries](../README.md) Obsidian plugin. Goals can be anything you want evidence for: development goals, OKRs, role accountabilities, or Luscii's Matrix Reloaded compensation statements, which it can import directly. Evidence only: no grading.
+Logs evidence of your work against your own goals, as Markdown files in a folder of your choice: optionally an Obsidian vault, where the [Reviewed Entries](../README.md) Obsidian plugin shows coverage and an inbox. Goals can be anything you want evidence for: development goals, OKRs, role accountabilities, or Luscii's Matrix Reloaded compensation statements, which it can import directly. Evidence only: no grading.
 
 Each goal can split into **facets**: parts of the same goal that each need their own evidence. A goal counts as covered when every facet has confirmed evidence.
 

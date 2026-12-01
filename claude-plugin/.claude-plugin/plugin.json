@@ -1,7 +1,7 @@
 {
   "name": "operator",
   "version": "0.1.0",
-  "description": "Log evidence of your work against your own goals in an Obsidian vault: set up goals (or import Luscii's Matrix Reloaded statements), collect and review evidence on a daily or weekly routine, and log it as you go. Evidence only: no grading.",
+  "description": "Log evidence of your work against your own goals, as Markdown files (optionally in Obsidian): set up goals (or import Luscii's Matrix Reloaded statements), collect and review evidence on a daily or weekly routine, and log it as you go. Evidence only: no grading.",
   "author": {
     "name": "developenguin"
   },

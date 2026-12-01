@@ -1,6 +1,6 @@
 ---
 name: offer-logging
-description: After finishing notable work in any session, offer once, in one line, to log it as evidence. Notable means work of a kind the user tracks, such as finished or delivered work, a project milestone, a hard problem solved, a decision or design the user drove, an analysis, helping or coaching someone, giving or acting on feedback, or improving a process or Holacracy governance. Use at the end of such a piece of work, when the user has the Matrix Reloaded tracker set up. Not for routine or trivial tasks.
+description: After finishing notable work in any session, offer once, in one line, to log it as evidence. Notable means work of a kind the user tracks, such as finished or delivered work, a project milestone, a hard problem solved, a decision or design the user drove, an analysis, helping or coaching someone, giving or acting on feedback, or improving a process or governance. Use at the end of such a piece of work, when the user has the evidence tracker set up. Not for routine or trivial tasks.
 ---
 
 # Offer to log evidence

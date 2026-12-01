@@ -4,7 +4,7 @@ These rules apply to every skill in this plugin, in every step, also in schedule
 
 ## Connections
 
-- Only use connections that are on Luscii's approved AI tool connections list: connectors, MCP servers, and command-line tools that reach a Luscii system (for example `gh` for GitHub). If you don't know whether a connection is approved, ask the user to check the list before using it.
+- Only use connections that are approved for AI tools in Luscii's [Complete Third Party Overview](https://app.notion.com/p/luscii/4aabec1e755549ac85fd067f5c36b601?v=408811e44a4f4e329b4a3a7394251438) in Notion: connectors, MCP servers, AI features of other tools, and command-line tools that reach a Luscii system (for example `gh` for GitHub). If you don't know whether one is approved, ask the user to check that overview before using it.
 - Only **read** through them. Never create, change, comment on, post, merge, send or delete anything through a connection.
 - Never set up a new connection yourself. If a source needs one, tell the user which and let them arrange it.
 
