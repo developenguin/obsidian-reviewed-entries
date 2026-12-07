@@ -8,7 +8,8 @@
 		"build": "tsc --noEmit && node esbuild.config.mjs",
 		"dev": "node esbuild.config.mjs --watch",
 		"test": "node --test",
-		"build:plugin": "tsc -p claude-plugin/src --noEmit && node claude-plugin/src/build.mjs"
+		"build:plugin": "yarn build && tsc -p claude-plugin/src --noEmit && node claude-plugin/src/build.mjs",
+		"sync:marketplace": "yarn build:plugin && node claude-plugin/src/sync-marketplace.mjs"
 	},
 	"packageManager": "yarn@4.18.1",
 	"devDependencies": {

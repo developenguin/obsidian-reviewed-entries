@@ -17,4 +17,4 @@ These rules apply to every skill in this plugin, in every step, also in schedule
 ## Vault
 
 - Only read and write inside the tracker folder (`tracker where` prints it). Never open, move or change other notes in the vault, unless the user asks you to add a link to the tracker in a specific note.
-- Downloading anything (such as the Obsidian plugin) needs the user's yes first: say what, from where and how big.
+- Downloading anything needs the user's yes first: say what, from where and how big. The Obsidian plugin ships with Operator, so installing it is a copy, not a download.

@@ -21,13 +21,13 @@ If `<tracker> where` already prints a location, the tracker exists: ask whether 
 
 Skip this step without Obsidian: Claude reads and writes the tracker's files either way, and `<tracker> items` shows coverage.
 
-The overview, inbox and review buttons come from the **Reviewed Entries** Obsidian plugin. It isn't in Obsidian's community catalogue, so it's installed from its GitHub releases.
+The overview, inbox and review buttons come from the **Reviewed Entries** Obsidian plugin. It isn't in Obsidian's community catalogue; it ships with this plugin, so nothing is downloaded.
 
-1. Ask before downloading: three files (`main.js`, `manifest.json`, `styles.css`, together under 100 KB) from `https://github.com/developenguin/obsidian-reviewed-entries/releases/latest`.
-2. On a yes, download them into `<vault>/.obsidian/plugins/reviewed-entries/` (create the folder).
+1. Ask before installing it: three files (`main.js`, `manifest.json`, `styles.css`) go into `<vault>/.obsidian/plugins/reviewed-entries/`. If that folder already has a `manifest.json` with a newer `version`, keep it.
+2. On a yes, copy them from `${CLAUDE_PLUGIN_ROOT}/obsidian/` into that folder (create it).
 3. Tell the user to enable it in Obsidian: Settings → Community plugins → turn off Restricted mode if needed → enable **Reviewed Entries**. You can't do this for them.
 
-If the download fails or the user prefers, they can place the three files there by hand.
+After an Operator update, offer to copy the files again, then have the user reload Obsidian.
 
 ## 3. Set up goals
 

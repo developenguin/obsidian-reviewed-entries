@@ -1,0 +1,654 @@
+/* Reviewed Entries
+   Colours, radii and spacing come from Obsidian's theme variables, so themes and dark mode apply.
+   Status is always in the text; colour and shape only reinforce it.
+   Sizes are relative, so the note's font size (Settings → Appearance) applies. */
+
+.rdb,
+.rdb-modal {
+	--rdb-space: var(--size-4-4);
+	--rdb-space-l: var(--size-4-6);
+	--rdb-radius: var(--radius-l);
+	--rdb-border: var(--background-modifier-border);
+	--rdb-surface: var(--background-secondary);
+	/* Never below 14px, also when the note font is smaller. */
+	--rdb-small: max(0.9375em, 15px);
+	--rdb-xsmall: max(0.875em, 14px);
+	line-height: 1.5;
+}
+
+/* Reset the note's list styles inside the plugin. Keep this specificity at
+   two classes, so the component rules below can override it. */
+.rdb :is(.rdb-tree, .rdb-entries, .rdb-chips, .rdb-inbox, .rdb-warning-list) {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.rdb :is(.rdb-tree, .rdb-entries, .rdb-chips, .rdb-inbox, .rdb-warning-list) > li {
+	margin: 0;
+}
+
+.rdb :is(dl, dd) {
+	margin: 0;
+}
+
+.rdb-visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Header and tabs */
+
+.rdb-title {
+	font-size: var(--h2-size);
+	font-weight: var(--font-bold);
+	line-height: 1.2;
+	margin-bottom: var(--rdb-space);
+}
+
+.rdb-tabbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2) var(--rdb-space);
+	border-bottom: var(--border-width) solid var(--rdb-border);
+	margin-bottom: var(--rdb-space-l);
+}
+
+.rdb-tabs {
+	display: flex;
+	flex: 1 1 auto;
+	gap: var(--size-4-2);
+}
+
+.rdb .rdb-new-entry {
+	margin-bottom: var(--size-4-2);
+}
+
+.rdb .rdb-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	height: auto;
+	padding: var(--size-4-3) var(--size-4-1);
+	margin-bottom: calc(-1 * var(--border-width));
+	margin-inline-end: var(--size-4-3);
+	background: none;
+	box-shadow: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	font-size: inherit;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.rdb .rdb-tab:hover {
+	color: var(--text-normal);
+}
+
+.rdb .rdb-tab[aria-selected='true'] {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+	border-bottom-color: var(--interactive-accent);
+}
+
+.rdb-tab-count {
+	min-width: 1.6em;
+	padding: 0 var(--size-4-2);
+	border-radius: 999px;
+	background: var(--background-modifier-hover);
+	line-height: 1.6;
+	font-size: var(--rdb-xsmall);
+	font-weight: var(--font-semibold);
+	text-align: center;
+}
+
+/* Stats */
+
+.rdb .rdb-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(7em, 1fr));
+	gap: var(--rdb-space);
+	margin-bottom: var(--rdb-space-l);
+}
+
+.rdb-stat {
+	padding: var(--rdb-space) var(--size-4-5);
+	border-radius: var(--rdb-radius);
+	background: var(--rdb-surface);
+}
+
+.rdb-stat dt {
+	font-size: var(--rdb-small);
+	color: var(--text-muted);
+}
+
+.rdb-stat-value {
+	font-size: 1.75em;
+	font-weight: var(--font-bold);
+	font-variant-numeric: tabular-nums;
+}
+
+.rdb-stat-note {
+	font-size: var(--rdb-small);
+	color: var(--text-muted);
+}
+
+/* Toolbar: segmented filter */
+
+.rdb-toolbar {
+	margin-bottom: var(--rdb-space);
+}
+
+.rdb-segmented {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	margin: 0;
+	padding: var(--size-4-1);
+	border: none;
+	border-radius: 999px;
+	background: var(--rdb-surface);
+}
+
+.rdb-segmented label {
+	cursor: pointer;
+}
+
+.rdb-segmented span {
+	display: block;
+	padding: var(--size-4-2) var(--size-4-5);
+	border-radius: 999px;
+	color: var(--text-muted);
+}
+
+.rdb-segmented label:hover span {
+	color: var(--text-normal);
+}
+
+.rdb-segmented input:checked + span {
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+	box-shadow: var(--shadow-s);
+}
+
+.rdb-segmented input:focus-visible + span {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+/* Cards and sections */
+
+.rdb-content {
+	display: grid;
+	gap: var(--rdb-space);
+}
+
+.rdb .rdb-card {
+	padding: var(--size-4-3);
+	border: var(--border-width) solid var(--rdb-border);
+	border-radius: var(--rdb-radius);
+	background: var(--background-primary);
+}
+
+.rdb .rdb-empty-state {
+	padding: var(--rdb-space-l);
+	text-align: center;
+	color: var(--text-muted);
+}
+
+.rdb-section-title {
+	padding: var(--size-4-3) var(--rdb-space);
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+}
+
+.rdb-note,
+.rdb-summary {
+	color: var(--text-muted);
+	font-size: var(--rdb-small);
+}
+
+.rdb-note {
+	margin: 0 var(--rdb-space) var(--size-4-3);
+}
+
+.rdb-summary {
+	margin: 0 0 var(--rdb-space);
+}
+
+.rdb-error {
+	color: var(--text-error);
+}
+
+/* Warnings */
+
+.rdb-warnings {
+	margin-bottom: var(--rdb-space);
+	border-radius: var(--rdb-radius);
+	background: rgba(var(--color-orange-rgb), 0.08);
+	border-inline-start: 3px solid var(--color-orange);
+}
+
+.rdb .rdb-warning-list {
+	display: grid;
+	gap: var(--size-4-3);
+	padding: 0 var(--rdb-space) var(--rdb-space);
+}
+
+.rdb-warning-kind {
+	display: block;
+	font-size: var(--rdb-xsmall);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+}
+
+/* Tree */
+
+.rdb .rdb-tree .rdb-tree {
+	/* Guide line under the parent's marker. */
+	margin-inline-start: calc(var(--size-4-3) + 0.6em);
+	padding-inline-start: var(--size-4-2);
+	border-inline-start: var(--border-width) solid var(--rdb-border);
+}
+
+.rdb-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1) var(--rdb-space);
+	min-height: 2.75em;
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-m);
+}
+
+.rdb-row:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+summary:is(.rdb-row, .rdb-section-title) {
+	cursor: pointer;
+	list-style: none;
+}
+
+summary:is(.rdb-row, .rdb-section-title)::-webkit-details-marker {
+	display: none;
+}
+
+/* One disclosure marker for rows and sections; display: flex drops the native one. */
+.rdb-section-title::before {
+	content: '›';
+	display: inline-block;
+	width: 1em;
+	margin-inline-end: var(--size-4-1);
+	color: var(--text-faint);
+	font-size: 1.2em;
+	line-height: 1;
+	text-align: center;
+	transition: transform 120ms ease;
+}
+
+details[open] > .rdb-section-title::before {
+	transform: rotate(90deg);
+}
+
+.rdb-marker {
+	flex: none;
+	width: 1em;
+	color: var(--text-faint);
+	font-size: 1.2em;
+	line-height: 1;
+	text-align: center;
+	transition: transform 120ms ease;
+}
+
+summary.rdb-row .rdb-marker::before {
+	content: '›';
+}
+
+details[open] > summary.rdb-row .rdb-marker {
+	transform: rotate(90deg);
+}
+
+.rdb-row-main {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	flex: 1 1 12em;
+	min-width: 0;
+}
+
+.rdb-row-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/* Right-aligned, also when it wraps under the label on narrow screens. */
+.rdb-row-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-inline-start: auto;
+}
+
+.rdb-depth-1 > details > .rdb-row .rdb-label,
+.rdb-depth-1 > .rdb-row .rdb-label {
+	font-size: 1.1em;
+	font-weight: var(--font-bold);
+}
+
+.rdb-depth-2 > details > .rdb-row .rdb-label {
+	font-weight: var(--font-semibold);
+}
+
+.rdb-counts {
+	color: var(--text-muted);
+	font-size: var(--rdb-small);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.rdb-trail {
+	color: var(--text-muted);
+	/* Fallback for the item picker, which sits outside .rdb. */
+	font-size: var(--rdb-xsmall, max(0.875em, 14px));
+}
+
+/* Entries under an item */
+
+.rdb .rdb-entries {
+	display: grid;
+	gap: var(--size-4-1);
+	margin: 0 0 var(--size-4-3) calc(var(--size-4-3) + 1.2em + var(--size-4-2));
+}
+
+.rdb-entry {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1) var(--rdb-space);
+	padding: var(--size-4-1) 0;
+}
+
+.rdb-date {
+	color: var(--text-muted);
+	font-size: var(--rdb-small);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.rdb-entry.is-rejected .rdb-link {
+	text-decoration: line-through;
+	color: var(--text-faint);
+}
+
+/* Pills: text label first, colour second */
+
+.rdb-pill {
+	display: inline-block;
+	padding: 0.15em 0.8em;
+	border: var(--border-width) solid transparent;
+	border-radius: 999px;
+	font-size: var(--rdb-xsmall);
+	font-weight: var(--font-semibold);
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+.rdb-pill.is-missing {
+	border: var(--border-width) dashed var(--text-faint);
+	color: var(--text-muted);
+}
+
+.rdb-pill.is-warning {
+	background: rgba(var(--color-orange-rgb), 0.15);
+	color: var(--color-orange);
+}
+
+.rdb-pill.is-error {
+	background: rgba(var(--color-red-rgb), 0.15);
+	color: var(--color-red);
+}
+
+.rdb-pill.is-draft {
+	background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.15);
+	color: var(--text-accent);
+}
+
+.rdb-pill.is-confirmed {
+	background: rgba(var(--color-green-rgb), 0.15);
+	color: var(--color-green);
+}
+
+.rdb-pill.is-rejected,
+.rdb-pill.is-retired,
+.rdb-pill.is-neutral {
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+}
+
+/* Retired section */
+
+.rdb .rdb-retired {
+	background: var(--rdb-surface);
+}
+
+.rdb-retired .rdb-label {
+	color: var(--text-muted);
+}
+
+/* Inbox */
+
+.rdb .rdb-inbox {
+	display: grid;
+	gap: var(--rdb-space);
+}
+
+.rdb .rdb-entry-card {
+	display: grid;
+	gap: var(--size-4-3);
+	padding: var(--size-4-5) var(--rdb-space-l);
+}
+
+.rdb-entry-header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--size-4-1) var(--rdb-space);
+}
+
+.rdb-entry-title {
+	font-size: 1.1em;
+	font-weight: var(--font-semibold);
+}
+
+.rdb-body > :first-child {
+	margin-top: 0;
+}
+
+.rdb-body > :last-child {
+	margin-bottom: 0;
+}
+
+.rdb-fields {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0 var(--rdb-space);
+	font-size: var(--rdb-small);
+}
+
+.rdb-fields dt {
+	color: var(--text-muted);
+}
+
+.rdb-label-small {
+	margin-top: var(--size-4-2);
+	font-size: var(--rdb-xsmall);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.rdb .rdb-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.rdb-chip {
+	padding: var(--size-4-3) var(--rdb-space);
+	border-radius: var(--radius-m);
+	background: var(--rdb-surface);
+}
+
+.rdb-chip-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1) var(--size-4-2);
+}
+
+/* Review actions */
+
+.rdb-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-2);
+	padding-top: var(--rdb-space);
+	border-top: var(--border-width) solid var(--rdb-border);
+}
+
+.rdb-actions .rdb-note {
+	margin: 0;
+}
+
+.rdb .rdb-button-reject:not(:disabled):hover {
+	color: var(--text-error);
+}
+
+.rdb .rdb-button-quiet {
+	background: none;
+	box-shadow: none;
+	border: var(--border-width) solid var(--rdb-border);
+	color: var(--text-muted);
+}
+
+.rdb .rdb-button-quiet:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+
+.rdb-actions .rdb-button-quiet {
+	margin-inline-start: auto;
+}
+
+.rdb-entry .rdb-button-quiet,
+.rdb-row-meta .rdb-button-quiet,
+.rdb-chip-line .rdb-button-quiet {
+	height: auto;
+	padding: 0.1em 0.75em;
+	font-size: var(--rdb-xsmall);
+}
+
+/* Entry form */
+
+.rdb-modal .rdb-setting-stacked {
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--size-4-2);
+}
+
+.rdb-modal .rdb-setting-stacked .setting-item-control {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.rdb-modal textarea {
+	width: 100%;
+	min-height: 8em;
+	resize: vertical;
+}
+
+.rdb-modal .rdb-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rdb-modal .rdb-chips:empty {
+	display: none;
+}
+
+.rdb-modal .rdb-setting-stacked button:not(.rdb-chip-remove) {
+	align-self: flex-start;
+}
+
+.rdb-chip-remove {
+	height: auto;
+	padding: 0 0.4em;
+	margin-inline-start: var(--size-4-1);
+	background: none !important;
+	box-shadow: none !important;
+	color: var(--text-muted);
+	font-size: 1.1em;
+	line-height: 1.2;
+}
+
+.rdb-chip-remove:hover {
+	color: var(--text-error);
+}
+
+/* Resolve text change */
+
+.rdb-modal .rdb-resolve-list {
+	display: grid;
+	gap: var(--size-4-2);
+	margin: var(--size-4-2) 0 var(--rdb-space);
+	padding: 0;
+	list-style: none;
+}
+
+.rdb-modal .rdb-resolve-item {
+	display: grid;
+	gap: var(--size-4-1);
+	margin-bottom: var(--rdb-space);
+}
+
+.rdb-modal .rdb-resolve-entry {
+	display: grid;
+	gap: var(--size-4-2);
+}
+
+.rdb-linked-as {
+	color: var(--text-muted);
+	font-size: var(--rdb-small);
+}
+
+.rdb-modal .rdb-note {
+	margin: var(--size-4-2) 0;
+}
+
+.rdb-modal .rdb-chip-line .rdb-note {
+	margin: 0;
+}
+
+.rdb-form-error {
+	min-height: 1.5em;
+	margin: 0;
+	color: var(--text-error);
+}

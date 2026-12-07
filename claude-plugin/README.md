@@ -1,6 +1,6 @@
 # Operator (Claude plugin)
 
-Logs evidence of your work against your own goals, as Markdown files in a folder of your choice: optionally an Obsidian vault, where the [Reviewed Entries](../README.md) Obsidian plugin shows coverage and an inbox. Goals can be anything you want evidence for: development goals, OKRs, role accountabilities, or Luscii's Matrix Reloaded compensation statements, which it can import directly. Evidence only: no grading.
+Logs evidence of your work against your own goals, as Markdown files in a folder of your choice: optionally an Obsidian vault, where the bundled Reviewed Entries Obsidian plugin shows coverage and an inbox. Goals can be anything you want evidence for: development goals, OKRs, role accountabilities, or Luscii's Matrix Reloaded compensation statements, which it can import directly. Evidence only: no grading.
 
 Each goal can split into **facets**: parts of the same goal that each need their own evidence. A goal counts as covered when every facet has confirmed evidence.
 
@@ -28,7 +28,7 @@ All skills follow [`references/ai-policy.md`](references/ai-policy.md) (Luscii's
 
 ## For maintainers
 
-`scripts/` holds the bundled scripts the skills call; Claude runs them, users don't. They are built from `src/` (which shares `src/model.ts` of the Obsidian plugin at the repository root) with `yarn build:plugin`. Commit the bundle together with the source.
+`scripts/` holds the bundled scripts the skills call, and `obsidian/` the built Reviewed Entries Obsidian plugin, which setup copies into the vault. Claude runs and copies them; users don't build anything. Both are generated from the source repository (`yarn build:plugin`); don't edit them by hand. `yarn sync:marketplace <path to claude-marketplace>` builds and copies this folder, without `src/`, to `plugins/operator/` there.
 
 | Script | Does |
 |---|---|

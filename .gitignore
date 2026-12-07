@@ -149,7 +149,7 @@ vite.config.ts.timestamp-*
 .turbo
 
 # Build output
-main.js
+/main.js
 
 # Fixture vault: Obsidian settings and installed plugin
 fixture/.obsidian/
