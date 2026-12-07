@@ -10,7 +10,7 @@
 //   tracker explain <id…>             what a goal means: notes, facets, guidelines
 //   tracker gaps [count]              goals to ask about, rotating
 //   tracker config [key [value…]]     read or set a Config.md property
-//   tracker window                    is it inside the review days and hours?
+//   tracker window                    open, late (review day, outside hours) or closed (not a review day)
 //   tracker health                    did the last weekly part and collection succeed?
 
 import { existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
@@ -545,7 +545,7 @@ function reviewWindow(): void {
 	if (!plan.days.includes(now.weekday)) {
 		console.log(`closed: today is ${WEEKDAYS[now.weekday - 1]}; reviews run on ${dayNames}`);
 	} else if (now.hour < plan.from || now.hour >= plan.to) {
-		console.log(`closed: outside ${plan.from}:00–${plan.to}:00 ${plan.timezone}`);
+		console.log(`late: outside ${plan.from}:00–${plan.to}:00 ${plan.timezone}; collect and hand off, the review waits`);
 	} else {
 		console.log('open');
 	}

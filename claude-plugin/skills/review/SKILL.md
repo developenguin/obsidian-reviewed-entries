@@ -13,7 +13,11 @@ The **review** is short: collect, go through drafts, ask about anything else. Th
 
 ## 1. Scheduled runs only: check the time
 
-`<tracker> window`. If it says `closed`, reply with one line saying the review was skipped and why, and stop. Don't notify.
+`<tracker> window`:
+
+- `open`: go on.
+- `late`: a catch-up run (the app was closed at the scheduled time and the run fired at start-up). Collect and hand off as usual; the review waits until the user picks it up.
+- `closed`: not a review day. Reply with one line saying the review was skipped and why, and stop. Don't notify.
 
 ## 2. Collect new activity
 

@@ -873,7 +873,7 @@ function reviewWindow() {
   if (!plan.days.includes(now.weekday)) {
     console.log(`closed: today is ${WEEKDAYS[now.weekday - 1]}; reviews run on ${dayNames}`);
   } else if (now.hour < plan.from || now.hour >= plan.to) {
-    console.log(`closed: outside ${plan.from}:00\u2013${plan.to}:00 ${plan.timezone}`);
+    console.log(`late: outside ${plan.from}:00\u2013${plan.to}:00 ${plan.timezone}; collect and hand off, the review waits`);
   } else {
     console.log("open");
   }

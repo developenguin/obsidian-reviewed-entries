@@ -65,7 +65,7 @@ Reviews run as scheduled tasks in the Claude desktop app. After showing the user
 - **Review**: cron at the review time on the review days, e.g. `0 15 * * 1-4` (daily, 15:00) or `0 14 * * 5` (weekly, Friday 14:00). Prompt: `Run the operator:review skill as a scheduled run, following Routine.md in the tracker folder.`
 - **Health check** (optional): once a week, at a time and day without a review, e.g. Monday 10:30 (`30 10 * * 1`). Prompt: `Run node "<plugin root>/scripts/tracker.mjs" health. If it prints OK, stop silently. Otherwise send the problems as described under Signal in Routine.md.` Write the plugin's actual path in place of `<plugin root>`.
 
-Scheduled tasks only run while the desktop app is open and the computer awake. Say so.
+Scheduled tasks only run while the desktop app is open and the computer awake. Say so. A missed run fires once when the app starts again; on a review day it still collects, even outside `review-hours`.
 
 ## 4. How the user hears a review is waiting
 
