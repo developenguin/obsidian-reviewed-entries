@@ -559,7 +559,12 @@ function sourceSheet() {
   }
   return join2(folder, sheets[0]);
 }
-var dryRun = process.argv.includes("--dry-run");
+var args = process.argv.slice(2);
+if (args.some((arg) => arg !== "--dry-run")) {
+  console.log("Usage: import-matrix [--dry-run]");
+  process.exit(args.includes("--help") || args.includes("help") ? 0 : 1);
+}
+var dryRun = args.includes("--dry-run");
 var report = {
   new: [],
   changed: [],

@@ -38,7 +38,14 @@ function sourceSheet(): string {
 	return join(folder, sheets[0]);
 }
 
-const dryRun = process.argv.includes('--dry-run');
+const args = process.argv.slice(2);
+
+if (args.some((arg) => arg !== '--dry-run')) {
+	console.log('Usage: import-matrix [--dry-run]');
+	process.exit(args.includes('--help') || args.includes('help') ? 0 : 1);
+}
+
+const dryRun = args.includes('--dry-run');
 
 interface Statement {
 	id: string;
